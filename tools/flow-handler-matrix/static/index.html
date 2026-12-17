@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>流程处理人矩阵</title>
+<style>
+:root{
+  --bg:#f2f7f4; --card:#fff; --line:#e4e8ef; --line2:#eef1f6;
+  --text:#1f2937; --muted:#6b7280; --accent:#2f9e63; --accent-d:#23784a;
+  --danger:#dc2626; --warn:#b45309; --ok:#15803d;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;color:var(--text);background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--accent)}
+/* header */
+header.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:14px;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 1px 2px rgba(15,23,42,.04)}
+header.top h1{margin:0;font-size:16px;font-weight:700;white-space:nowrap}
+header.top .sub{color:var(--muted);font-size:12px;white-space:nowrap}
+.top-stats{display:flex;gap:14px;margin-left:6px;flex-wrap:wrap}
+.top-stats .st{font-size:11px;color:var(--muted);line-height:1.25}
+.top-stats .st b{display:block;font-size:14px;color:var(--text)}
+.top-actions{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid #cfd6e2;background:#fff;border-radius:7px;padding:6px 11px;font-size:12.5px;display:inline-flex;align-items:center;gap:5px;transition:.12s}
+.btn:hover{border-color:#9ec7ac;background:#f7fbf8}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-d);border-color:var(--accent-d)}
+.btn.danger{background:#fff;border-color:#f2b8b8;color:var(--danger)}
+.btn.danger:hover{background:#fef2f2}
+.btn.small{padding:3px 8px;font-size:12px;border-radius:6px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.badge{display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;font-size:11px;line-height:1.6;background:#eef2f7;color:#475569;white-space:nowrap}
+.badge.blue{background:#e4f5ea;color:#23784a}
+.badge.purple{background:#ede9fe;color:#6d28d9}
+.badge.green{background:#dcfce7;color:#15803d}
+.badge.orange{background:#ffedd5;color:#c2410c}
+.badge.red{background:#fee2e2;color:#b91c1c}
+.badge.gray{background:#e5e7eb;color:#4b5563}
+/* layout */
+.workspace{display:flex;height:calc(100vh - 56px);min-height:0}
+aside.sidebar{width:292px;flex:none;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.side-head{padding:10px 12px 8px;border-bottom:1px solid var(--line2)}
+.side-head input[type=search]{width:100%;border:1px solid #d5dce8;border-radius:7px;padding:6px 9px;font-size:12.5px;outline:none}
+.side-head input[type=search]:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(47,158,99,.15)}
+.side-tabs{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}
+.side-tabs button{border:1px solid transparent;background:#f1f7f3;border-radius:999px;padding:2px 8px;font-size:11.5px;color:#475569}
+.side-tabs button.on{background:#e4f5ea;color:#23784a;border-color:#b9e2c8}
+.flow-list{flex:1;overflow:auto;padding:6px}
+.flow-item{padding:7px 9px;border-radius:8px;cursor:pointer;border:1px solid transparent;margin-bottom:2px}
+.flow-item:hover{background:#f5faf7}
+.flow-item.on{background:#eef9f2;border-color:#c5e8d1}
+.flow-item .fi-name{font-weight:600;font-size:12.5px;display:flex;align-items:center;gap:5px}
+.flow-item .fi-name span.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.flow-item .fi-meta{color:var(--muted);font-size:11px;margin-top:2px;display:flex;gap:8px;flex-wrap:wrap}
+.flow-item.invalid .fi-name{color:#b91c1c}
+.dot-mod{width:6px;height:6px;border-radius:50%;background:#f59e0b;flex:none;display:inline-block}
+main.main{flex:1;min-width:0;overflow:auto;padding:14px 16px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px rgba(15,23,42,.03);margin-bottom:12px}
+.card-h{padding:10px 14px;border-bottom:1px solid var(--line2);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card-h h2{margin:0;font-size:14px;font-weight:700}
+.card-b{padding:12px 14px}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+/* flow detail */
+.flow-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.flow-title h2{margin:0;font-size:17px}
+.flow-sub{color:var(--muted);font-size:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.flow-warnings{margin-top:6px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:8px;padding:6px 10px;font-size:12px}
+.table-wrap{overflow:auto;max-height:calc(100vh - 310px);min-height:200px;border-top:1px solid var(--line2)}
+table.grid{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:12px}
+table.grid th,table.grid td{border-bottom:1px solid var(--line2);border-right:1px solid var(--line2);padding:6px 8px;vertical-align:top;text-align:left}
+table.grid thead th{position:sticky;top:0;z-index:5;background:#f7fbf8;font-weight:600;white-space:nowrap;border-bottom:1px solid #dbe2ec}
+.flow-table th.branch-col,.flow-table td.branch-col{position:sticky;left:0;z-index:4;background:#fff;min-width:190px;max-width:250px;border-right:2px solid #dbe2ec}
+.flow-table thead th.branch-col{z-index:6;background:#f7fbf8}
+.flow-table tbody tr:hover td{background:#fafdfb}
+.flow-table tbody tr:hover td.branch-col{background:#f3faf6}
+.flow-table .node-idx{color:#94a3b8;font-weight:400;font-size:10.5px;margin-right:4px}
+.branch-label{font-weight:600;font-size:12px;word-break:break-word}
+.branch-route{color:var(--muted);font-size:11px;margin-top:2px;word-break:break-word;line-height:1.35}
+tr.legacy-row .branch-label{color:#92400e}
+td.cell-on{min-width:128px;max-width:230px}
+td.cell-na{background:repeating-linear-gradient(135deg,#fafbfc,#fafbfc 6px,#f3f5f8 6px,#f3f5f8 12px);min-width:64px;color:#cbd5e1;text-align:center}
+.chip{display:block;border-radius:6px;padding:3px 7px;margin-bottom:3px;font-size:11.5px;line-height:1.4;border:1px solid transparent;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.chip:last-child{margin-bottom:0}
+.chip.t-user{background:#e0f2fe;color:#075985;border-color:#bae6fd}
+.chip.t-script{background:#ede9fe;color:#5b21b6;border-color:#ddd6fe}
+.chip.t-creator{background:#dcfce7;color:#166534;border-color:#bbf7d0}
+.chip.t-fields{background:#ffedd5;color:#9a3412;border-color:#fed7aa}
+.chip.t-empty{background:#f1f5f9;color:#64748b;border-color:#e2e8f0}
+.chip.t-other{background:#fce7f3;color:#9d174d;border-color:#fbcfe8}
+.chip .grp-tag{font-size:10px;opacity:.65;margin-right:3px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:11.5px;color:var(--muted)}
+.legend .chip{display:inline-block;margin:0;padding:1px 6px}
+/* replace panel */
+.panel-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:1100px){.panel-grid{grid-template-columns:1fr}}
+.form-row{margin-bottom:10px}
+.form-row label.lbl{display:block;font-size:12px;font-weight:600;margin-bottom:4px;color:#374151}
+.form-row input[type=text],.form-row input[type=search],.form-row select,.form-row textarea{width:100%;border:1px solid #d5dce8;border-radius:7px;padding:6px 8px;font-size:12.5px;background:#fff;outline:none}
+.form-row input:focus,.form-row select:focus,.form-row textarea:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(47,158,99,.12)}
+.radio-line{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:12.5px}
+.radio-line label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.seg{display:flex;border:1px solid #d5dce8;border-radius:7px;overflow:hidden;width:fit-content;max-width:100%;flex-wrap:wrap}
+.seg button{border:0;background:#fff;padding:4px 10px;font-size:12px;border-right:1px solid #e4e8ef}
+.seg button:last-child{border-right:0}
+.seg button.on{background:#2f9e63;color:#fff}
+.scope-box{border:1px solid #e4e8ef;border-radius:8px;padding:8px;background:#fafdfb;margin-top:6px}
+.scope-list{max-height:130px;overflow:auto;border:1px solid #e4e8ef;border-radius:6px;background:#fff;padding:4px;margin-top:6px}
+.scope-list label{display:flex;gap:6px;align-items:center;padding:2px 4px;border-radius:4px;font-size:12px;cursor:pointer}
+.scope-list label:hover{background:#f1f8f4}
+.scope-tools{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.hint{color:var(--muted);font-size:11.5px;margin-top:3px}
+.preview-box{margin-top:12px;border-top:1px dashed #d5dce8;padding-top:10px}
+.preview-summary{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:12.5px}
+.preview-table-wrap{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+pre.code{background:#0f172a;color:#e2e8f0;border-radius:8px;padding:10px;font-size:11.5px;overflow:auto;max-height:260px;white-space:pre-wrap;word-break:break-all;margin:0}
+.replace-tab-pane{display:none}
+.replace-tab-pane.on{display:block}
+.quick-users{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.quick-users button{border:1px solid #d5dce8;background:#f7fbf8;border-radius:999px;padding:1px 8px;font-size:11px;color:#334155}
+.quick-users button:hover{background:#e4f5ea;border-color:#b9e2c8}
+.replace-tab-pane input[type=text],.replace-tab-pane input[type=search],.replace-tab-pane select{width:100%;border:1px solid #d5dce8;border-radius:7px;padding:6px 8px;font-size:12.5px;background:#fff;outline:none}
+.replace-tab-pane input:focus,.replace-tab-pane select:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(47,158,99,.12)}
+.replace-tab-pane label.lbl{display:block;font-size:12px;font-weight:600;margin-bottom:4px;color:#374151}
+.user-search-wrap{position:relative}
+.user-suggest{position:absolute;z-index:25;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid #d5dce8;border-radius:8px;box-shadow:0 10px 28px rgba(15,23,42,.16);max-height:280px;overflow:auto;display:none}
+.user-suggest.on{display:block}
+.user-suggest .us-item{display:flex;gap:8px;align-items:center;padding:7px 9px;cursor:pointer;border-bottom:1px solid var(--line2)}
+.user-suggest .us-item:last-child{border-bottom:0}
+.user-suggest .us-item:hover,.user-suggest .us-item.active{background:#eef9f2}
+.user-suggest .us-name{font-weight:600;font-size:12.5px;white-space:nowrap}
+.user-suggest .us-meta{color:var(--muted);font-size:11.5px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.user-suggest .us-id{color:#64748b;font-size:11px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;white-space:nowrap}
+.user-suggest .us-msg{padding:8px 9px;color:var(--muted);font-size:12px}
+.selected-users{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;min-height:22px;align-items:center}
+.selected-users .su-chip{display:inline-flex;align-items:center;gap:5px;background:#e4f5ea;border:1px solid #b9e2c8;color:#23784a;border-radius:999px;padding:2px 6px 2px 9px;font-size:11.5px}
+.selected-users .su-chip.manual{background:#f1f5f9;border-color:#e2e8f0;color:#475569}
+.selected-users .su-chip .su-x{border:0;background:transparent;color:inherit;padding:0 2px;font-size:13px;line-height:1}
+.selected-users .su-chip .su-x:hover{color:var(--danger)}
+.empty-state{padding:40px 16px;text-align:center;color:var(--muted)}
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.42);z-index:100;display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
+.overlay.on{display:flex}
+.modal{background:#fff;border-radius:12px;width:min(760px,100%);box-shadow:0 20px 60px rgba(15,23,42,.28);overflow:hidden}
+.modal.wide{width:min(940px,100%)}
+.modal-h{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.modal-h h3{margin:0;font-size:15px}
+.modal-h .x{margin-left:auto;border:0;background:transparent;font-size:20px;line-height:1;color:#64748b;padding:0 4px}
+.modal-b{padding:14px 16px;max-height:70vh;overflow:auto}
+.modal-f{padding:10px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
+/* toast */
+#toasts{position:fixed;right:16px;bottom:16px;z-index:200;display:flex;flex-direction:column;gap:8px;max-width:420px}
+.toast{background:#1f2937;color:#fff;padding:9px 12px;border-radius:9px;font-size:12.5px;box-shadow:0 6px 20px rgba(15,23,42,.25);animation:tin .18s ease}
+.toast.ok{background:#166534}
+.toast.err{background:#b91c1c}
+.toast.warn{background:#92400e}
+@keyframes tin{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+.kbd{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px;background:#f1f5f9;padding:0 4px;border-radius:4px}
+details.adv summary{cursor:pointer;font-size:12px;color:#475569;user-select:none}
+.check-list{display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px}
+.check-list label{display:inline-flex;gap:4px;align-items:center;cursor:pointer}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>流程处理人矩阵</h1>
+  <span class="sub" id="topSub">加载中…</span>
+  <div class="top-stats" id="topStats"></div>
+  <div class="top-actions">
+    <button class="btn" id="btnRefresh" title="重新扫描本地快照">刷新</button>
+    <button class="btn" id="btnAudit">审计日志</button>
+    <button class="btn primary" id="btnPush">推送到生产 <span class="badge orange" id="pendingBadge" style="display:none">0</span></button>
+  </div>
+</header>
+
+<div class="workspace">
+  <aside class="sidebar">
+    <div class="side-head">
+      <input type="search" id="flowSearch" placeholder="搜索流程名 / Key…">
+      <div class="side-tabs" id="sideTabs">
+        <button data-f="all" class="on">全部</button>
+        <button data-f="modified">已修改</button>
+        <button data-f="script">含脚本</button>
+        <button data-f="branch">有分支</button>
+        <button data-f="invalid">无效</button>
+      </div>
+    </div>
+    <div class="flow-list" id="flowList"></div>
+  </aside>
+  <main class="main" id="main">
+    <div class="empty-state">从左侧选择一个流程查看分支与处理人矩阵</div>
+  </main>
+</div>
+
+<!-- 推送 Modal -->
+<div class="overlay" id="pushModal">
+  <div class="modal">
+    <div class="modal-h"><h3>推送到生产环境</h3><button class="x" data-close>×</button></div>
+    <div class="modal-b">
+      <div id="pushBody">加载中…</div>
+    </div>
+    <div class="modal-f">
+      <span class="muted small" id="pushHint" style="margin-right:auto"></span>
+      <button class="btn" data-close>取消</button>
+      <button class="btn danger" id="btnDoPush" disabled>确认推送</button>
+    </div>
+  </div>
+</div>
+
+<!-- 应用确认 Modal -->
+<div class="overlay" id="applyModal">
+  <div class="modal">
+    <div class="modal-h"><h3>确认写入本地快照</h3><button class="x" data-close>×</button></div>
+    <div class="modal-b" id="applyBody"></div>
+    <div class="modal-f">
+      <button class="btn" data-close>取消</button>
+      <button class="btn primary" id="btnDoApply">确认写入本地</button>
+    </div>
+  </div>
+</div>
+
+<!-- 审计 Modal -->
+<div class="overlay" id="auditModal">
+  <div class="modal wide">
+    <div class="modal-h"><h3>操作审计日志（最近 100 条）</h3><button class="x" data-close>×</button></div>
+    <div class="modal-b" id="auditBody">加载中…</div>
+    <div class="modal-f"><button class="btn" data-close>关闭</button></div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+"use strict";
+const $ = (sel, root=document) => root.querySelector(sel);
+const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TYPE_LABELS = {user:"固定人选", creator:"发起人", script:"脚本", fields:"表单字段", empty:"未设置", other:"其他"};
+const TYPE_CLASS = {user:"t-user", creator:"t-creator", script:"t-script", fields:"t-fields", empty:"t-empty", other:"t-other"};
+
+const state = {
+  flows: [], stats: null, options: {scripts:[],users:[],fields:[]},
+  pulledAt: null, lastPushedAt: null, sshConfigured: false,
+  currentKey: null, detail: null,
+  sideFilter: "all", sideQuery: "",
+  replaceOpen: false,
+  scopeMode: "all", customKeys: new Set(), customFilter: "",
+  matchTypes: new Set(["any"]),
+  replaceType: "user",
+  selectedScriptKey: "",
+  userNames: {},          // 用户 ID -> 名称（搜索选择 / 常用人选）
+  userSearchTimer: null,
+  userSearchSeq: 0,
+  userSearchMessage: "",
+  userSuggestions: [],
+  userSuggestActive: -1,
+  condLabels: {},        // 原始条件文本 -> 带中文注解的条件文本
+  preview: null, previewStale: false,
+  pushData: null,
+};
+
+function toast(msg, kind="") {
+  const div = document.createElement("div");
+  div.className = "toast " + kind;
+  div.textContent = msg;
+  $("#toasts").appendChild(div);
+  setTimeout(() => { div.style.opacity = "0"; div.style.transition = "opacity .25s"; setTimeout(()=>div.remove(), 260); }, kind==="err"?5200:3200);
+}
+
+async function api(path, opts={}) {
+  const init = {method: opts.method || "GET", headers:{}};
+  if (opts.body !== undefined) {
+    init.headers["Content-Type"] = "application/json";
+    init.body = JSON.stringify(opts.body);
+  }
+  let res;
+  try { res = await fetch(path, init); }
+  catch (e) { throw new Error("无法连接本地服务：" + e.message); }
+  let data;
+  try { data = await res.json(); }
+  catch (e) { throw new Error("服务端返回非 JSON（HTTP " + res.status + "）"); }
+  if (!res.ok) {
+    const err = new Error(data.error || ("请求失败（HTTP " + res.status + "）"));
+    err.data = data; err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+// ---------------- 顶部 & 左侧 ----------------
+async function loadFlows(keepSelection=true) {
+  const data = await api("/api/flows");
+  state.flows = data.flows;
+  state.stats = data.stats;
+  state.pulledAt = data.pulled_at;
+  state.lastPushedAt = data.last_pushed_at;
+  state.sshConfigured = data.ssh_configured;
+  renderTop();
+  renderSidebar();
+  const pending = state.flows.filter(f => f.modified).length;
+  const badge = $("#pendingBadge");
+  badge.style.display = pending ? "inline-flex" : "none";
+  badge.textContent = pending;
+  if (keepSelection && state.currentKey) {
+    const still = state.flows.find(f => f.key === state.currentKey);
+    if (still && state.detail) renderFlowDetail(still);
+    else if (!still) { state.currentKey = null; state.detail = null; renderEmpty(); }
+  }
+}
+
+async function loadOptions() {
+  try { state.options = await api("/api/options"); }
+  catch (e) { console.warn(e); }
+}
+
+function renderTop() {
+  const s = state.stats || {};
+  const modes = s.modes || {};
+  $("#topSub").textContent = state.pulledAt ? ("快照拉取于 " + state.pulledAt + (state.lastPushedAt ? " · 最近推送 " + state.lastPushedAt : "")) : "尚未拉取快照";
+  $("#topStats").innerHTML = `
+    <div class="st"><b>${s.valid ?? 0}</b>有效流程</div>
+    <div class="st"><b>${s.nodes ?? 0}</b>处理节点</div>
+    <div class="st"><b>${s.groups ?? 0}</b>处理人配置</div>
+    <div class="st"><b>${(modes.script ?? 0)}</b>脚本</div>
+    <div class="st"><b>${(modes.user ?? 0)}</b>固定人选</div>
+    <div class="st"><b>${s.modified ?? 0}</b>待推送修改</div>`;
+}
+
+function renderSidebar() {
+  const q = state.sideQuery.trim().toLowerCase();
+  const list = state.flows.filter(f => {
+    if (q && !(String(f.name).toLowerCase().includes(q) || String(f.key).toLowerCase().includes(q))) return false;
+    if (state.sideFilter === "modified" && !f.modified) return false;
+    if (state.sideFilter === "script" && !(f.script_count > 0)) return false;
+    if (state.sideFilter === "branch" && !(f.branch_count > 1)) return false;
+    if (state.sideFilter === "invalid" && f.valid) return false;
+    return true;
+  });
+  const box = $("#flowList");
+  if (!list.length) { box.innerHTML = `<div class="empty-state" style="padding:24px 8px">没有匹配的流程</div>`; return; }
+  box.innerHTML = list.map(f => `
+    <div class="flow-item ${f.key===state.currentKey?"on":""} ${f.valid?"":"invalid"}" data-key="${esc(f.key)}">
+      <div class="fi-name">
+        ${f.modified ? '<span class="dot-mod" title="本地已修改，待推送"></span>' : ""}
+        <span class="nm">${esc(f.name)}</span>
+        ${f.valid ? "" : '<span class="badge red">无效</span>'}
+        ${f.legacy ? '<span class="badge orange">旧版</span>' : ""}
+      </div>
+      <div class="fi-meta">
+        <span>${esc(f.key)}</span>
+        ${f.valid ? `<span>${f.node_count} 节点</span><span>${f.branch_count} 分支</span>` : `<span>${esc(f.error || "")}</span>`}
+      </div>
+    </div>`).join("");
+}
+
+// ---------------- 流程详情 ----------------
+async function selectFlow(key) {
+  if (state.currentKey === key && state.detail) return;
+  state.currentKey = key;
+  state.condLabels = {};
+  history.replaceState(null, "", "#flow=" + encodeURIComponent(key));
+  renderSidebar();
+  $("#main").innerHTML = `<div class="empty-state">加载流程 ${esc(key)} …</div>`;
+  try {
+    const d = await api("/api/flows/" + encodeURIComponent(key));
+    if (state.currentKey !== key) return;
+    state.detail = d;
+    const meta = state.flows.find(f => f.key === key);
+    renderFlowDetail(meta || {key, name:d.name});
+    if (state.replaceOpen) renderReplacePanel();
+    loadConditionAnnotations(key);
+  } catch (e) {
+    if (state.currentKey === key) $("#main").innerHTML = `<div class="empty-state">加载失败：${esc(e.message)}</div>`;
+  }
+}
+
+// 分支条件里的 formData 字段/选项/员工 ID 注解（服务端解析表单配置后返回）
+async function loadConditionAnnotations(key) {
+  const d = state.detail;
+  if (!d || !Array.isArray(d.branches)) return;
+  const labels = Array.from(new Set(
+    d.branches.map(b => b.label).filter(l => l && /formData\./.test(l))
+  ));
+  if (!labels.length) return;
+  try {
+    const res = await api("/api/annotate-conditions", {method:"POST", body:{flow_key:key, texts:labels}});
+    if (state.currentKey !== key) return;
+    const map = {};
+    labels.forEach((lab, i) => {
+      const out = (res.texts || [])[i];
+      if (out && out !== lab) map[lab] = out;
+    });
+    state.condLabels = map;
+    if (Object.keys(map).length) renderFlowTable();
+  } catch (e) {
+    console.warn("条件注解失败：", e);
+  }
+}
+
+function renderEmpty() {
+  $("#main").innerHTML = `<div class="empty-state">从左侧选择一个流程查看分支与处理人矩阵</div>`;
+}
+
+function flowTitleHtml(d, meta) {
+  const mod = meta.modified || d.modified;
+  const badges = [];
+  if (mod) badges.push('<span class="badge orange">本地已修改·待推送</span>');
+  if (d.legacy) badges.push('<span class="badge orange">旧版结构</span>');
+  if (d.truncated) badges.push('<span class="badge red">分支已截断</span>');
+  if (d.valid) badges.push(`<span class="badge gray">${d.node_count} 个处理节点</span><span class="badge gray">${d.branch_count} 条分支</span>`);
+  return `
+    <div class="flow-title">
+      <h2>${esc(d.name)}</h2>
+      ${badges.join(" ")}
+    </div>
+    <div class="flow-sub">
+      <span>Key: <span class="kbd">${esc(d.key)}</span></span>
+      ${d.folder_path ? `<span>目录：${esc(d.folder_path)}</span>` : ""}
+      ${d.rework_edge_count ? `<span title="枚举分支时已剔除回退/驳回边">回退边：${d.rework_edge_count} 条（不影响节点配置）</span>` : ""}
+    </div>`;
+}
+
+function renderFlowDetail(meta) {
+  const d = state.detail;
+  const main = $("#main");
+  if (!d) { renderEmpty(); return; }
+  let html = "";
+  if (!d.valid) {
+    html += `<div class="card"><div class="card-b">
+      <div class="flow-title"><h2>${esc(d.name)}</h2><span class="badge red">无法解析</span></div>
+      <div class="flow-sub"><span>Key: <span class="kbd">${esc(d.key)}</span></span></div>
+      <div class="flow-warnings" style="background:#fef2f2;border-color:#fecaca;color:#b91c1c;margin-top:10px">${esc(d.error || "未知错误")}</div>
+      <p class="muted small">该文件无法解析为流程定义，已跳过处理人统计与批量替换。请检查生产文件是否需要人工修复。</p>
+    </div></div>`;
+    main.innerHTML = html;
+    return;
+  }
+  const warnings = (d.warnings || []).length ? `<div class="flow-warnings">${d.warnings.map(w => "⚠ " + esc(w)).join("<br>")}</div>` : "";
+  html += `<div class="card">
+    <div class="card-h" style="display:block">
+      ${flowTitleHtml(d, meta)}
+      ${warnings}
+    </div>
+    <div class="card-h" style="border-top:1px solid var(--line2)">
+      <button class="btn primary" id="btnToggleReplace">${state.replaceOpen ? "收起批量替换" : "批量替换处理人"}</button>
+      <span class="muted small">每行 = 一条流程分支 · 每列 = 一个处理节点 · 单元格 = 该节点的处理人配置</span>
+      <div class="legend" style="margin-left:auto">
+        <span class="chip t-user">固定人选</span>
+        <span class="chip t-script">脚本</span>
+        <span class="chip t-creator">发起人</span>
+        <span class="chip t-fields">表单字段</span>
+      </div>
+    </div>
+    <div id="replaceHost"></div>
+    <div class="table-wrap" id="flowTableWrap"></div>
+  </div>`;
+  main.innerHTML = html;
+  $("#btnToggleReplace").addEventListener("click", () => {
+    state.replaceOpen = !state.replaceOpen;
+    renderFlowDetail(meta);
+    if (state.replaceOpen) renderReplacePanel();
+  });
+  renderFlowTable();
+  if (state.replaceOpen) renderReplacePanel();
+}
+
+function renderFlowTable() {
+  const d = state.detail;
+  const wrap = $("#flowTableWrap");
+  if (!wrap) return;
+  if (!d.columns.length) {
+    wrap.innerHTML = `<div class="empty-state">该流程没有可识别的处理人节点</div>`;
+    return;
+  }
+  const colIdx = new Map(d.columns.map((c,i) => [c.key, i]));
+  let head = `<thead><tr><th class="branch-col">分支 / 条件</th>` +
+    d.columns.map((c,i) => `<th title="${esc(c.name)}（${esc(c.key)}）"><span class="node-idx">${i+1}</span>${esc(c.name)}</th>`).join("") +
+    `</tr></thead>`;
+  let body = `<tbody>`;
+  for (const b of d.branches) {
+    const onSet = new Set(b.node_keys);
+    const annotated = state.condLabels[b.label] || b.label;
+    body += `<tr>
+      <td class="branch-col">
+        <div class="branch-label" ${annotated !== b.label ? `title="原条件：${esc(b.label)}"` : ""}>${esc(annotated)}</div>
+        <div class="branch-route" title="${esc(b.route)}">${esc(b.route)}</div>
+      </td>`;
+    for (const c of d.columns) {
+      if (!onSet.has(c.key)) { body += `<td class="cell-na">·</td>`; continue; }
+      const cell = d.cells[c.key];
+      let chips = "";
+      if (!cell.groups.length) {
+        chips = `<span class="chip t-empty" title="该节点未配置处理人">未配置</span>`;
+      } else {
+        for (const g of cell.groups) {
+          const t = g.type || "other";
+          const tag = cell.groups.length > 1 ? `<span class="grp-tag">#${g.group_index+1}</span>` : "";
+          chips += `<span class="chip ${TYPE_CLASS[t] || "t-other"}" title="${esc((TYPE_LABELS[t]||t) + " · " + g.descriptor)}">${tag}${esc(g.descriptor)}</span>`;
+        }
+      }
+      body += `<td class="cell-on" data-node="${esc(c.key)}">${chips}</td>`;
+    }
+    body += `</tr>`;
+  }
+  body += `</tbody>`;
+  wrap.innerHTML = `<table class="grid flow-table">${head}${body}</table>`;
+}
+
+// ---------------- 批量替换面板 ----------------
+function scopeFlowKeys() {
+  if (state.scopeMode === "current") return state.currentKey ? [state.currentKey] : [];
+  if (state.scopeMode === "custom") return Array.from(state.customKeys);
+  return [];
+}
+
+function invalidatePreview() {
+  state.preview = null;
+  state.previewStale = true;
+  const box = $("#previewBox");
+  if (box) box.innerHTML = `<span class="muted small">条件已变更，请重新点击「预览影响」。</span>`;
+  const btn = $("#btnApplyLocal");
+  if (btn) btn.disabled = true;
+}
+
+function renderReplacePanel() {
+  const host = $("#replaceHost");
+  if (!host) return;
+  clearTimeout(state.userSearchTimer);
+  state.userSearchSeq++;
+  state.userSearchMessage = "";
+  state.userSuggestions = [];
+  state.userSuggestActive = -1;
+  const opts = state.options;
+  const currentName = state.detail ? state.detail.name : "";
+  host.innerHTML = `
+  <div class="card-b" style="border-bottom:1px solid var(--line2);background:#fbfcfe">
+    <div class="panel-grid">
+      <div>
+        <div class="form-row">
+          <label class="lbl">1. 流程范围</label>
+          <div class="seg" id="scopeSeg">
+            <button data-m="all" class="${state.scopeMode==="all"?"on":""}">全部流程</button>
+            <button data-m="current" class="${state.scopeMode==="current"?"on":""}">当前流程</button>
+            <button data-m="custom" class="${state.scopeMode==="custom"?"on":""}">自选流程</button>
+          </div>
+          <div class="hint" id="scopeHint"></div>
+          <div class="scope-box" id="scopeBox" style="display:${state.scopeMode==="custom"?"block":"none"}">
+            <input type="search" id="scopeSearch" placeholder="筛选流程名 / Key…" value="${esc(state.customFilter)}">
+            <div class="scope-tools">
+              <button class="btn small" id="scopeSelectAll">全选当前筛选</button>
+              <button class="btn small" id="scopeClear">清空</button>
+              <span class="muted small" id="scopeCount"></span>
+            </div>
+            <div class="scope-list" id="scopeList"></div>
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="lbl">2. 匹配条件</label>
+          <div class="check-list" id="typeChecks">
+            ${[["any","所有类型"],["user","固定人选"],["creator","发起人"],["script","脚本"],["fields","表单字段"],["empty","未设置"]].map(([v,l]) =>
+              `<label><input type="checkbox" value="${v}" ${state.matchTypes.has(v)?"checked":""}>${l}</label>`).join("")}
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+            <input type="text" id="fltNodeKw" placeholder="节点名称包含…（可选）">
+            <input type="text" id="fltKeyword" placeholder="关键词：人名 / ID / 脚本名 / 参数…（可选，空格=且）">
+          </div>
+          <div class="hint">关键词会在「处理人描述 + 节点名 + 流程名/Key」中匹配；不填关键词时替换所选范围内的所有目标类型。</div>
+        </div>
+        <div class="form-row">
+          <label class="lbl">3. 替换为</label>
+          <div class="seg" id="replaceSeg">
+            <button data-r="user" class="${state.replaceType==="user"?"on":""}">固定人选</button>
+            <button data-r="script" class="${state.replaceType==="script"?"on":""}">脚本处理人</button>
+            <button data-r="creator" class="${state.replaceType==="creator"?"on":""}">发起人</button>
+            <button data-r="fields" class="${state.replaceType==="fields"?"on":""}">表单字段</button>
+          </div>
+        </div>
+        <div class="replace-tab-pane ${state.replaceType==="user"?"on":""}" data-pane="user">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div><label class="lbl small">用户 ID（英文逗号分隔）</label><input type="text" id="repUserIds" placeholder="例如 69,1826234044"></div>
+            <div>
+              <label class="lbl small">用户名称（输入即搜索，点击选择）</label>
+              <div class="user-search-wrap">
+                <input type="text" id="repUserSearch" placeholder="输入姓名 / 工号 / 部门 / 岗位…" autocomplete="off" spellcheck="false">
+                <div class="user-suggest" id="repUserSuggest"></div>
+              </div>
+            </div>
+          </div>
+          <div class="selected-users" id="repSelectedUsers"></div>
+          <div class="hint" id="repUserSearchHint">输入姓名会自动搜索用户并下拉提示，点击后按顺序填充用户 ID 与名称；也可直接在左侧手动填写 ID。</div>
+          <div class="hint">常用人选（点击追加）：</div>
+          <div class="quick-users" id="quickUsers"></div>
+        </div>
+        <div class="replace-tab-pane ${state.replaceType==="script"?"on":""}" data-pane="script">
+          <div class="form-row" style="margin-bottom:6px">
+            <label class="lbl small">选择脚本模板（来自现有流程中的脚本配置）</label>
+            <select id="repScriptKey"></select>
+          </div>
+          <div id="scriptParams"></div>
+          <div class="hint">脚本参数来自所选脚本的 inputParams；留空的参数不会写入 paramMap。不会写入任意可执行代码。</div>
+        </div>
+        <div class="replace-tab-pane ${state.replaceType==="creator"?"on":""}" data-pane="creator">
+          <div class="hint" style="margin:0 0 6px">把匹配到的处理人配置替换为「发起人」(getHandlersMode=creator)。</div>
+        </div>
+        <div class="replace-tab-pane ${state.replaceType==="fields"?"on":""}" data-pane="fields">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div><label class="lbl small">表单字段 key（英文逗号分隔）</label><input type="text" id="repFields" placeholder="例如 approver_id"></div>
+            <div><label class="lbl small">字段名称（对应顺序，可选）</label><input type="text" id="repFieldNames" placeholder="例如 审批人ID"></div>
+          </div>
+          <div class="hint">写入 getHandlersMode=handlersFromModelFields + handlersFromModelFields。</div>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button class="btn primary" id="btnPreview">预览影响</button>
+          <button class="btn" id="btnResetReplace">重置条件</button>
+          <span class="muted small">只生成预览，不修改任何文件</span>
+        </div>
+        <div class="preview-box" id="previewBox"><span class="muted small">填写条件后点击「预览影响」查看受影响的单元格。</span></div>
+        <div style="margin-top:8px">
+          <button class="btn primary" id="btnApplyLocal" disabled>确认应用（仅写本地快照并自动备份）</button>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="margin:0;box-shadow:none;background:#fbfcfe">
+          <div class="card-h"><h2 class="small" style="font-size:12.5px">影响预览</h2><span class="muted small" id="previewCount"></span></div>
+          <div class="card-b" style="padding:8px">
+            <div id="previewTable"><span class="muted small">尚未预览。</span></div>
+          </div>
+        </div>
+        <div class="hint" style="margin-top:8px">
+          安全流程：预览 → 确认写入本地 <span class="kbd">data/flows</span>（原文件自动备份到 <span class="kbd">data/backups/</span>，并记录审计日志）→ 右上角「推送到生产」再次输入 <span class="kbd">PUSH</span> 确认，推送脚本会先备份远端旧 JSON，再原子替换。只改设计态 flows/*.json，不触碰运行中实例与数据库。
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+  renderScopeUi();
+  bindReplaceEvents();
+  renderQuickUsers();
+  renderSelectedUsers();
+  renderScriptPicker();
+  if (state.previewStale && state.preview) renderPreview();
+}
+
+function renderScopeUi() {
+  const hint = $("#scopeHint");
+  if (hint) {
+    if (state.scopeMode === "all") hint.textContent = `将扫描全部 ${state.flows.filter(f=>f.valid).length} 个有效流程`;
+    else if (state.scopeMode === "current") hint.textContent = `仅当前流程：${state.detail ? state.detail.name : "未选择"}`;
+    else hint.textContent = `已勾选 ${state.customKeys.size} 个流程`;
+  }
+  if (state.scopeMode !== "custom") return;
+  const q = state.customFilter.trim().toLowerCase();
+  const list = state.flows.filter(f => f.valid && (!q || f.name.toLowerCase().includes(q) || f.key.toLowerCase().includes(q)));
+  const box = $("#scopeList");
+  if (!box) return;
+  box.innerHTML = list.map(f => `
+    <label><input type="checkbox" data-key="${esc(f.key)}" ${state.customKeys.has(f.key)?"checked":""}>
+    <span>${esc(f.name)} <span class="muted">(${esc(f.key)})</span></span></label>`).join("") || `<div class="muted small" style="padding:6px">无匹配流程</div>`;
+  const cnt = $("#scopeCount");
+  if (cnt) cnt.textContent = `已选 ${state.customKeys.size} 个`;
+}
+
+function bindScopeInput() {
+  const box = $("#scopeList");
+  if (box) {
+    box.addEventListener("change", (e) => {
+      const cb = e.target.closest("input[type=checkbox]");
+      if (!cb) return;
+      if (cb.checked) state.customKeys.add(cb.dataset.key); else state.customKeys.delete(cb.dataset.key);
+      const cnt = $("#scopeCount"); if (cnt) cnt.textContent = `已选 ${state.customKeys.size} 个`;
+      const hint = $("#scopeHint"); if (hint) hint.textContent = `已勾选 ${state.customKeys.size} 个流程`;
+      invalidatePreview();
+    });
+  }
+}
+
+function renderQuickUsers() {
+  const box = $("#quickUsers");
+  if (!box) return;
+  const users = (state.options.users || []).slice(0, 18);
+  if (!users.length) { box.innerHTML = `<span class="muted small">暂无</span>`; return; }
+  box.innerHTML = users.map(u => `<button type="button" data-id="${esc(u.id)}" data-name="${esc(u.name || "")}" title="流程中出现 ${u.count} 次">${esc(u.name || "(无名称)")} (${esc(u.id)})</button>`).join("");
+}
+
+function parseIdList(raw) {
+  return String(raw || "").split(",").map(s => s.trim()).filter(Boolean);
+}
+
+function userNameFor(id) {
+  id = String(id ?? "");
+  if (state.userNames[id]) return state.userNames[id];
+  const hit = (state.options.users || []).find(u => String(u.id) === id);
+  return hit && hit.name ? hit.name : "";
+}
+
+function renderSelectedUsers() {
+  const box = $("#repSelectedUsers");
+  if (!box) return;
+  const idsEl = $("#repUserIds");
+  const ids = parseIdList(idsEl ? idsEl.value : "");
+  if (!ids.length) {
+    box.innerHTML = `<span class="muted small">尚未选择用户</span>`;
+    return;
+  }
+  box.innerHTML = ids.map(id => {
+    const name = userNameFor(id);
+    return `<span class="su-chip ${name ? "" : "manual"}" title="用户 ID：${esc(id)}">
+      ${name ? `${esc(name)} <span class="us-id">(${esc(id)})</span>` : `ID ${esc(id)}（未命名）`}
+      <button type="button" class="su-x" data-remove-id="${esc(id)}" title="移除该用户">×</button>
+    </span>`;
+  }).join("");
+}
+
+function appendUserSelection(id, name) {
+  id = String(id || "").trim();
+  if (!id) return;
+  const idsEl = $("#repUserIds");
+  if (!idsEl) return;
+  if (name) state.userNames[id] = name;
+  const ids = parseIdList(idsEl.value);
+  if (!ids.includes(id)) {
+    ids.push(id);
+    idsEl.value = ids.join(",");
+  }
+  renderSelectedUsers();
+  invalidatePreview();
+}
+
+function removeUserSelection(id) {
+  const idsEl = $("#repUserIds");
+  if (!idsEl) return;
+  const ids = parseIdList(idsEl.value).filter(x => x !== String(id));
+  idsEl.value = ids.join(",");
+  renderSelectedUsers();
+  invalidatePreview();
+}
+
+function closeUserSuggest() {
+  const box = $("#repUserSuggest");
+  if (box) {
+    box.classList.remove("on");
+    box.innerHTML = "";
+  }
+  state.userSuggestions = [];
+  state.userSuggestActive = -1;
+}
+
+function renderUserSuggest() {
+  const box = $("#repUserSuggest");
+  if (!box) return;
+  const items = state.userSuggestions || [];
+  if (!items.length) {
+    const msg = state.userSearchMessage || "";
+    box.innerHTML = msg ? `<div class="us-msg">${esc(msg)}</div>` : "";
+    box.classList.toggle("on", !!msg);
+    return;
+  }
+  box.innerHTML = items.map((u, i) => {
+    const meta = [u.dept_name, u.job_name].filter(Boolean).join(" · ");
+    return `<div class="us-item ${i === state.userSuggestActive ? "active" : ""}" data-index="${i}">
+      <span class="us-name">${esc(u.name || "(无名称)")}</span>
+      <span class="us-meta">${esc(meta || "—")}</span>
+      <span class="us-id">${esc(u.id)}</span>
+    </div>`;
+  }).join("");
+  box.classList.add("on");
+}
+
+async function searchUsersForInput(raw) {
+  const q = String(raw || "").trim();
+  if (!q) {
+    state.userSearchMessage = "";
+    state.userSuggestions = [];
+    closeUserSuggest();
+    return;
+  }
+  const seq = ++state.userSearchSeq;
+  state.userSearchMessage = "搜索中…";
+  state.userSuggestions = [];
+  state.userSuggestActive = -1;
+  renderUserSuggest();
+  try {
+    const data = await api("/api/users/search?q=" + encodeURIComponent(q) + "&limit=20");
+    if (seq !== state.userSearchSeq) return;
+    state.userSuggestions = data.users || [];
+    state.userSuggestActive = state.userSuggestions.length ? 0 : -1;
+    const hint = $("#repUserSearchHint");
+    if (hint) {
+      if (data.source === "snapshot") {
+        hint.textContent = "未连接远端用户目录，当前仅能搜索流程快照中出现过的用户。" + (data.warning ? " " + data.warning : "");
+      } else if (data.source && String(data.source).startsWith("remote_mysql")) {
+        hint.textContent = "已连接远端用户目录（支持姓名 / ID / 部门 / 岗位搜索）；点击结果会自动填充用户 ID 与名称。";
+      }
+    }
+    if (!state.userSuggestions.length) {
+      const warn = data.warning ? "（" + data.warning + "）" : "";
+      state.userSearchMessage = `未找到匹配「${q}」的用户${warn}`;
+    } else {
+      state.userSearchMessage = "";
+    }
+    renderUserSuggest();
+  } catch (e) {
+    if (seq !== state.userSearchSeq) return;
+    state.userSuggestions = [];
+    state.userSearchMessage = "搜索失败：" + e.message;
+    renderUserSuggest();
+  }
+}
+
+function chooseUserSuggestion(index) {
+  const u = (state.userSuggestions || [])[index];
+  if (!u) return;
+  appendUserSelection(u.id, u.name || "");
+  const input = $("#repUserSearch");
+  if (input) input.value = "";
+  state.userSearchSeq++;
+  closeUserSuggest();
+  const hint = $("#repUserSearchHint");
+  if (hint) {
+    hint.textContent = state.userNames[u.id]
+      ? `已添加 ${u.name}（${u.id}）；可继续输入姓名添加下一个用户。`
+      : `已添加用户 ID ${u.id}；可继续输入姓名添加下一个用户。`;
+  }
+}
+
+function renderScriptPicker() {
+  const sel = $("#repScriptKey");
+  if (!sel) return;
+  const scripts = state.options.scripts || [];
+  if (!scripts.length) { sel.innerHTML = `<option value="">（本地快照中没有可用脚本模板）</option>`; return; }
+  if (!state.selectedScriptKey || !scripts.some(s => s.script_key === state.selectedScriptKey)) {
+    state.selectedScriptKey = scripts[0].script_key;
+  }
+  sel.innerHTML = scripts.map(s =>
+    `<option value="${esc(s.script_key)}" ${s.script_key===state.selectedScriptKey?"selected":""}>${esc(s.script_name || s.script_key)} [${esc(s.script_key)}] ×${s.count}</option>`
+  ).join("");
+  renderScriptParams();
+}
+
+function renderScriptParams() {
+  const box = $("#scriptParams");
+  if (!box) return;
+  const script = (state.options.scripts || []).find(s => s.script_key === state.selectedScriptKey);
+  if (!script) { box.innerHTML = `<span class="muted small">未选择脚本</span>`; return; }
+  const ips = script.input_params || [];
+  const example = (script.example_params || [])[0] || {};
+  if (!ips.length) {
+    box.innerHTML = `<div class="hint">该脚本无输入参数。</div>`;
+    return;
+  }
+  box.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      ${ips.map(ip => {
+        const compo = ip.compo || {};
+        const modelLabel = compo.modelName ? `${compo.modelName}(${compo.modelKey || ""})` : (compo.type || "");
+        const ph = modelLabel ? `${compo.type || ""} · ${modelLabel}` : "";
+        return `<div>
+          <label class="lbl small" title="key: ${esc(ip.key || "")}">${esc(ip.name || ip.key || ip.id)} <span class="muted">(${esc(ip.key || "")})</span></label>
+          <input type="text" class="script-param" data-key="${esc(ip.key || "")}" placeholder="${esc(ph)}" value="">
+        </div>`;
+      }).join("")}
+    </div>
+    ${Object.keys(example).length ? `<div class="hint">示例参数：${esc(JSON.stringify(example))} <button class="btn small" type="button" id="btnFillExample">填入示例</button></div>` : ""}`;
+  const fill = $("#btnFillExample");
+  if (fill) fill.addEventListener("click", () => {
+    $$(".script-param").forEach(inp => {
+      const v = example[inp.dataset.key];
+      if (v !== undefined && v !== null) inp.value = Array.isArray(v) ? v.join(",") : String(v);
+    });
+  });
+}
+
+function bindReplaceEvents() {
+  // 范围
+  $("#scopeSeg").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-m]");
+    if (!btn) return;
+    state.scopeMode = btn.dataset.m;
+    $$("#scopeSeg button").forEach(b => b.classList.toggle("on", b === btn));
+    const box = $("#scopeBox");
+    if (box) box.style.display = state.scopeMode === "custom" ? "block" : "none";
+    renderScopeUi();
+    invalidatePreview();
+  });
+  const scopeSearch = $("#scopeSearch");
+  if (scopeSearch) scopeSearch.addEventListener("input", () => {
+    state.customFilter = scopeSearch.value;
+    renderScopeUi();
+  });
+  bindScopeInput();
+  const selAll = $("#scopeSelectAll");
+  if (selAll) selAll.addEventListener("click", () => {
+    const q = state.customFilter.trim().toLowerCase();
+    state.flows.filter(f => f.valid && (!q || f.name.toLowerCase().includes(q) || f.key.toLowerCase().includes(q))).forEach(f => state.customKeys.add(f.key));
+    renderScopeUi(); bindScopeInput(); invalidatePreview();
+  });
+  const clear = $("#scopeClear");
+  if (clear) clear.addEventListener("click", () => {
+    state.customKeys.clear(); renderScopeUi(); bindScopeInput(); invalidatePreview();
+  });
+
+  // 匹配类型
+  $("#typeChecks").addEventListener("change", (e) => {
+    const cb = e.target.closest("input[type=checkbox]");
+    if (!cb) return;
+    const boxes = $$("#typeChecks input[type=checkbox]");
+    if (cb.value === "any") {
+      if (cb.checked) { state.matchTypes = new Set(["any"]); boxes.forEach(b => b.checked = b.value === "any"); }
+      else if (state.matchTypes.size === 1) { cb.checked = true; return; }
+    } else {
+      state.matchTypes.delete("any");
+      if (cb.checked) state.matchTypes.add(cb.value); else state.matchTypes.delete(cb.value);
+      if (!state.matchTypes.size) { state.matchTypes.add(cb.value); cb.checked = true; }
+      boxes.forEach(b => { if (b.value === "any") b.checked = false; });
+    }
+    invalidatePreview();
+  });
+
+  // 替换类型
+  $("#replaceSeg").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-r]");
+    if (!btn) return;
+    state.replaceType = btn.dataset.r;
+    $$("#replaceSeg button").forEach(b => b.classList.toggle("on", b === btn));
+    $$(".replace-tab-pane").forEach(p => p.classList.toggle("on", p.dataset.pane === state.replaceType));
+    invalidatePreview();
+  });
+
+  // 输入变更使预览失效
+  ["fltNodeKw","fltKeyword","repFields","repFieldNames"].forEach(id => {
+    const el = $("#" + id);
+    if (el) el.addEventListener("input", invalidatePreview);
+  });
+  const idsInput = $("#repUserIds");
+  if (idsInput) idsInput.addEventListener("input", () => {
+    renderSelectedUsers();
+    invalidatePreview();
+  });
+  const sc = $("#repScriptKey");
+  if (sc) sc.addEventListener("change", () => {
+    state.selectedScriptKey = sc.value;
+    renderScriptParams();
+    invalidatePreview();
+  });
+  const paramsBox = $("#scriptParams");
+  if (paramsBox) paramsBox.addEventListener("input", (e) => { if (e.target.classList.contains("script-param")) invalidatePreview(); });
+
+  const quick = $("#quickUsers");
+  if (quick) quick.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-id]");
+    if (!b) return;
+    appendUserSelection(b.dataset.id, b.dataset.name || "");
+  });
+
+  const selectedBox = $("#repSelectedUsers");
+  if (selectedBox) selectedBox.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-remove-id]");
+    if (!btn) return;
+    removeUserSelection(btn.dataset.removeId);
+  });
+
+  const userSearch = $("#repUserSearch");
+  if (userSearch) {
+    userSearch.addEventListener("input", () => {
+      clearTimeout(state.userSearchTimer);
+      const val = userSearch.value;
+      state.userSearchTimer = setTimeout(() => searchUsersForInput(val), 220);
+    });
+    userSearch.addEventListener("focus", () => {
+      if (!userSearch.value.trim()) return;
+      clearTimeout(state.userSearchTimer);
+      state.userSearchTimer = setTimeout(() => searchUsersForInput(userSearch.value), 0);
+    });
+    userSearch.addEventListener("keydown", (e) => {
+      const items = state.userSuggestions || [];
+      if (e.key === "ArrowDown" && items.length) {
+        e.preventDefault();
+        state.userSuggestActive = (state.userSuggestActive + 1) % items.length;
+        renderUserSuggest();
+      } else if (e.key === "ArrowUp" && items.length) {
+        e.preventDefault();
+        state.userSuggestActive = (state.userSuggestActive - 1 + items.length) % items.length;
+        renderUserSuggest();
+      } else if (e.key === "Enter") {
+        if (items.length && state.userSuggestActive >= 0) {
+          e.preventDefault();
+          chooseUserSuggestion(state.userSuggestActive);
+        }
+      } else if (e.key === "Escape") {
+        closeUserSuggest();
+      }
+    });
+  }
+  const userSuggest = $("#repUserSuggest");
+  if (userSuggest) {
+    userSuggest.addEventListener("mousedown", (e) => {
+      const item = e.target.closest(".us-item[data-index]");
+      if (!item) return;
+      e.preventDefault();
+      chooseUserSuggestion(Number(item.dataset.index));
+    });
+  }
+
+  const reset = $("#btnResetReplace");
+  if (reset) reset.addEventListener("click", () => {
+    state.matchTypes = new Set(["any"]); state.replaceType = "user"; state.selectedScriptKey = "";
+    state.scopeMode = "all"; state.customKeys.clear(); state.preview = null; state.previewStale = false;
+    renderReplacePanel();
+  });
+
+  const previewBtn = $("#btnPreview");
+  if (previewBtn) previewBtn.addEventListener("click", doPreview);
+  const applyBtn = $("#btnApplyLocal");
+  if (applyBtn) applyBtn.addEventListener("click", openApplyConfirm);
+}
+
+function collectFilter() {
+  let types = Array.from(state.matchTypes);
+  if (types.includes("any") || !types.length) types = ["any"];
+  return {
+    flow_keys: scopeFlowKeys(),
+    types,
+    node_keyword: ($("#fltNodeKw")?.value || "").trim(),
+    keyword: ($("#fltKeyword")?.value || "").trim(),
+  };
+}
+
+function collectReplacement() {
+  if (state.replaceType === "user") {
+    const ids = parseIdList($("#repUserIds")?.value || "");
+    const names = ids.map(id => userNameFor(id));
+    return {type:"user", ids: ids.join(","), names: names.every(Boolean) ? names.join(",") : ""};
+  }
+  if (state.replaceType === "creator") return {type:"creator"};
+  if (state.replaceType === "fields") {
+    return {type:"fields", fields: ($("#repFields")?.value || "").trim(), field_names: ($("#repFieldNames")?.value || "").trim()};
+  }
+  if (state.replaceType === "script") {
+    const sk = state.selectedScriptKey;
+    const script = (state.options.scripts || []).find(s => s.script_key === sk);
+    const params = {};
+    $$(".script-param").forEach(inp => { params[inp.dataset.key] = inp.value; });
+    return {
+      type:"script",
+      script_key: sk,
+      script_id: script?.script_id || "",
+      script_name: script?.script_name || "",
+      input_params: script?.input_params || [],
+      params,
+    };
+  }
+  return {type:"user"};
+}
+
+async function doPreview() {
+  const filter = collectFilter();
+  if (state.scopeMode === "custom" && !filter.flow_keys.length) {
+    toast("自选流程范围为空，请先勾选至少一个流程", "warn"); return;
+  }
+  const replacement = collectReplacement();
+  const btn = $("#btnPreview");
+  btn.disabled = true; btn.textContent = "预览中…";
+  try {
+    const res = await api("/api/preview-replace", {method:"POST", body:{filter, replacement}});
+    state.preview = {...res, filter, replacement};
+    state.previewStale = false;
+    renderPreview();
+  } catch (e) {
+    state.preview = null;
+    toast("预览失败：" + e.message, "err");
+    const box = $("#previewBox");
+    if (box) box.innerHTML = `<span style="color:var(--danger)">预览失败：${esc(e.message)}</span>`;
+  } finally {
+    btn.disabled = false; btn.textContent = "预览影响";
+  }
+}
+
+function renderPreview() {
+  const p = state.preview;
+  const box = $("#previewBox");
+  const table = $("#previewTable");
+  const cnt = $("#previewCount");
+  const applyBtn = $("#btnApplyLocal");
+  if (!p) return;
+  if (applyBtn) applyBtn.disabled = !(p.matched_count > 0);
+  if (p.matched_count === 0) {
+    if (box) box.innerHTML = `<span class="badge gray">匹配 0 处</span> <span class="muted small">没有处理人配置会被修改，请调整匹配条件。</span>`;
+    if (cnt) cnt.textContent = "";
+    if (table) table.innerHTML = `<span class="muted small">无匹配项。</span>`;
+    return;
+  }
+  const flowSummary = p.affected_flows.slice(0, 8).map(f => `${esc(f.flow_name)} (${f.count})`).join("、") + (p.affected_flows.length > 8 ? ` 等 ${p.affected_flows.length} 个流程` : "");
+  if (box) box.innerHTML = `<span class="badge blue">匹配 ${p.matched_count} 处</span> <span class="badge gray">涉及 ${p.affected_flows.length} 个流程</span><div class="hint" style="margin-top:5px">${flowSummary}</div>`;
+  if (cnt) cnt.textContent = `${p.matched_count} 处 · ${p.affected_flows.length} 个流程`;
+  if (table) {
+    const shown = p.matches.slice(0, 500);
+    table.innerHTML = `<table class="grid" style="width:100%;font-size:11.5px">
+      <thead><tr><th>流程</th><th>节点 #</th><th>原配置</th><th>新配置</th></tr></thead>
+      <tbody>
+        ${shown.map(m => `<tr>
+          <td>${esc(m.flow_name)}<div class="muted" style="font-size:10.5px">${esc(m.flow_key)}</div></td>
+          <td>${esc(m.node_name)} <span class="muted">#${m.group_index+1}</span></td>
+          <td><span class="chip ${TYPE_CLASS[m.before.type]||"t-other"}" style="white-space:normal">${esc(m.before.descriptor)}</span></td>
+          <td><span class="chip ${TYPE_CLASS[m.after.type]||"t-other"}" style="white-space:normal">${esc(m.after.descriptor)}</span></td>
+        </tr>`).join("")}
+      </tbody></table>
+      ${p.matches.length > shown.length ? `<div class="muted small" style="padding:6px">仅显示前 ${shown.length} 条，共 ${p.matches.length} 条；应用时会全部处理。</div>` : ""}`;
+  }
+}
+
+// ---------------- 应用确认 ----------------
+function openApplyConfirm() {
+  const p = state.preview;
+  if (!p || !p.matched_count) return;
+  $("#applyBody").innerHTML = `
+    <p style="margin-top:0">即将把以下 <b>${p.matched_count}</b> 处处理人配置修改写入 <b>本地快照</b>（<span class="kbd">data/flows/</span>），涉及 <b>${p.affected_flows.length}</b> 个流程：</p>
+    <div style="max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-bottom:10px">
+      <table class="grid" style="width:100%">
+        <thead><tr><th>流程</th><th>Key</th><th>修改处数</th></tr></thead>
+        <tbody>${p.affected_flows.map(f => `<tr><td>${esc(f.flow_name)}</td><td><span class="kbd">${esc(f.flow_key)}</span></td><td>${f.count}</td></tr>`).join("")}</tbody>
+      </table>
+    </div>
+    <div class="flow-warnings" style="margin:0;background:#fffbeb;border-color:#fde68a;color:#92400e">
+      · 只修改本地设计态 JSON，<b>不会直接改生产</b>，也不会改数据库或在途流程实例。<br>
+      · 写入前会自动把原文件备份到 <span class="kbd">data/backups/</span> 并记录审计日志。<br>
+      · 写入后需在右上角「推送到生产」输入 <b>PUSH</b> 二次确认才会同步到服务器。
+    </div>`;
+  openModal("applyModal");
+}
+
+async function doApply() {
+  const p = state.preview;
+  if (!p) return;
+  const btn = $("#btnDoApply");
+  btn.disabled = true; btn.textContent = "写入中…";
+  try {
+    const res = await api("/api/apply-replace", {
+      method: "POST",
+      body: {
+        filter: p.filter,
+        replacement: p.replacement,
+        expected_count: p.matched_count,
+        flow_hashes: p.flow_hashes,
+      },
+    });
+    closeModal("applyModal");
+    toast(`已写入本地：${res.matched_count} 处配置 / ${res.written.length} 个流程；备份在 ${res.backup_dir}`, "ok");
+    state.preview = null; state.previewStale = false;
+    await loadFlows(true);
+    if (state.currentKey) {
+      const meta = state.flows.find(f => f.key === state.currentKey);
+      state.detail = await api("/api/flows/" + encodeURIComponent(state.currentKey));
+      if (meta) renderFlowDetail(meta);
+      if (state.replaceOpen) {
+        const box = $("#previewBox");
+        if (box) box.innerHTML = `<span class="badge green">已应用</span> <span class="muted small">本次写入 ${res.matched_count} 处，备份：${esc(res.backup_dir)}</span>`;
+        const table = $("#previewTable");
+        if (table) table.innerHTML = `<span class="muted small">修改已生效，可在右侧矩阵中查看；需要推送生产时点击右上角「推送到生产」。</span>`;
+        const cnt = $("#previewCount"); if (cnt) cnt.textContent = "已应用";
+        const applyBtn = $("#btnApplyLocal"); if (applyBtn) applyBtn.disabled = true;
+      }
+    }
+  } catch (e) {
+    if (e.status === 409) {
+      toast("冲突：" + e.message, "err");
+      closeModal("applyModal");
+      state.previewStale = true;
+    } else {
+      toast("写入失败：" + e.message, "err");
+    }
+  } finally {
+    btn.disabled = false; btn.textContent = "确认写入本地";
+  }
+}
+
+// ---------------- 推送生产 ----------------
+async function openPushModal() {
+  $("#pushBody").innerHTML = "加载中…";
+  openModal("pushModal");
+  try {
+    const data = await api("/api/changes");
+    state.pushData = data;
+    if (!data.modified.length) {
+      $("#pushBody").innerHTML = `<p style="margin:0">本地没有待推送的修改。</p><p class="muted small">拉取时间：${esc(data.pulled_at || "-")}${data.last_pushed_at ? " · 最近推送：" + esc(data.last_pushed_at) : ""}</p>`;
+      $("#btnDoPush").disabled = true;
+      $("#pushHint").textContent = "";
+      return;
+    }
+    const ex = state.flows.find(f => f.key === state.currentKey);
+    $("#pushBody").innerHTML = `
+      <p style="margin-top:0">以下 <b>${data.modified.length}</b> 个流程在本地被修改，推送后生产环境 <span class="kbd">/home/projects/huafu/flows/</span> 的设计态定义将被更新：</p>
+      <div style="max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-bottom:10px">
+        <table class="grid" style="width:100%">
+          <thead><tr><th style="width:32px"></th><th>流程</th><th>Key</th><th>节点 / 分支</th></tr></thead>
+          <tbody>${data.modified.map(f => `<tr>
+            <td><input type="checkbox" class="push-key" value="${esc(f.key)}" checked></td>
+            <td>${esc(f.name)}</td><td><span class="kbd">${esc(f.key)}</span></td>
+            <td>${f.node_count} / ${f.branch_count}</td></tr>`).join("")}</tbody>
+        </table>
+      </div>
+      ${data.ssh_configured
+        ? `<div class="flow-warnings" style="margin:0;background:#f0fdf4;border-color:#bbf7d0;color:#166534">SSH 凭据已配置（环境变量），推送脚本会先把远端旧 JSON 备份到 <span class="kbd">/home/projects/huafu/flows_backup/flow-handler-matrix/&lt;时间戳&gt;/</span>，再以临时文件 + 原子重命名写入。</div>`
+        : `<div class="flow-warnings" style="margin:0">当前服务未检测到 <span class="kbd">OA_SSH_PASS</span> / <span class="kbd">OA_SSH_CONFIG</span> 环境变量，无法推送。请设置环境变量后重启服务，或直接在命令行运行 <span class="kbd">python sync_flows.py push --keys …</span>。</div>`}
+      <p style="margin:10px 0 4px"><label class="lbl" style="font-weight:600">输入 <span class="kbd">PUSH</span> 确认写入生产：</label>
+      <input type="text" id="pushConfirmInput" placeholder="PUSH" autocomplete="off" style="width:100%;border:1px solid #d5dce8;border-radius:7px;padding:6px 8px"><span class="hint" style="display:block">只改设计态流程定义；已在途流程实例的 handler_ids 不受影响。</span></p>
+      <pre class="code" id="pushOutput" style="display:none"></pre>`;
+    $("#btnDoPush").disabled = true;
+    $("#pushHint").textContent = "将推送所选流程";
+    const input = $("#pushConfirmInput");
+    const sync = () => {
+      const anyChecked = $$(".push-key").some(c => c.checked);
+      $("#btnDoPush").disabled = !(input.value.trim() === "PUSH" && anyChecked && data.ssh_configured);
+    };
+    input.addEventListener("input", sync);
+    $$(".push-key").forEach(c => c.addEventListener("change", sync));
+  } catch (e) {
+    $("#pushBody").innerHTML = `<div style="color:var(--danger)">加载失败：${esc(e.message)}</div>`;
+  }
+}
+
+async function doPush() {
+  if (!state.pushData) return;
+  const keys = $$(".push-key").filter(c => c.checked).map(c => c.value);
+  if (!keys.length) return;
+  const btn = $("#btnDoPush");
+  btn.disabled = true; btn.textContent = "推送中…";
+  try {
+    const res = await api("/api/push", {method:"POST", body:{keys, confirm:"PUSH"}});
+    const out = $("#pushOutput");
+    out.style.display = "block";
+    out.textContent = res.output || "推送成功";
+    toast(`已推送 ${keys.length} 个流程到生产`, "ok");
+    await loadFlows(true);
+    if (state.currentKey) {
+      const meta = state.flows.find(f => f.key === state.currentKey);
+      state.detail = await api("/api/flows/" + encodeURIComponent(state.currentKey));
+      if (meta) renderFlowDetail(meta);
+      if (state.replaceOpen) renderReplacePanel();
+    }
+    $("#btnDoPush").textContent = "已推送";
+  } catch (e) {
+    const out = $("#pushOutput");
+    if (out) {
+      out.style.display = "block";
+      out.textContent = (e.data && e.data.output) ? e.data.output : ("推送失败：" + e.message);
+    }
+    toast("推送失败：" + e.message, "err");
+    btn.disabled = false; btn.textContent = "确认推送";
+  }
+}
+
+// ---------------- 审计 ----------------
+async function openAudit() {
+  $("#auditBody").innerHTML = "加载中…";
+  openModal("auditModal");
+  try {
+    const data = await api("/api/audit");
+    if (!data.entries.length) { $("#auditBody").innerHTML = `<p class="muted">暂无审计记录。</p>`; return; }
+    $("#auditBody").innerHTML = data.entries.map(en => {
+      if (en.action === "apply-replace") {
+        const flows = (en.written || []).map(w => `${esc(w.flow_name)} (${w.flow_key}) ×${w.count}`).join("，");
+        return `<div style="border-bottom:1px solid var(--line2);padding:8px 0">
+          <div><span class="badge blue">替换</span> <b>${esc(en.time)}</b> · 匹配 ${en.matched_count} 处 · ${esc(flows)}</div>
+          <div class="muted small">备份：<span class="kbd">${esc(en.backup_dir)}</span> · 规则：${esc(JSON.stringify(en.replacement))}</div>
+        </div>`;
+      }
+      if (en.action === "push") {
+        return `<div style="border-bottom:1px solid var(--line2);padding:8px 0">
+          <div><span class="badge ${en.ok?"green":"red"}">推送${en.ok?"成功":"失败"}</span> <b>${esc(en.time)}</b> · ${esc((en.keys||[]).join(", "))}</div>
+          ${en.output_tail ? `<pre class="code" style="margin-top:6px">${esc(en.output_tail)}</pre>` : ""}
+        </div>`;
+      }
+      return `<div style="border-bottom:1px solid var(--line2);padding:8px 0"><b>${esc(en.time)}</b> ${esc(en.action)}</div>`;
+    }).join("");
+  } catch (e) {
+    $("#auditBody").innerHTML = `<div style="color:var(--danger)">加载失败：${esc(e.message)}</div>`;
+  }
+}
+
+// ---------------- modal helpers ----------------
+function openModal(id) { $("#" + id).classList.add("on"); }
+function closeModal(id) { $("#" + id).classList.remove("on"); }
+
+// ---------------- 初始化 ----------------
+async function init() {
+  $$(".overlay").forEach(ov => {
+    ov.addEventListener("click", (e) => {
+      if (e.target === ov || e.target.closest("[data-close]")) ov.classList.remove("on");
+    });
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") $$(".overlay.on").forEach(o => o.classList.remove("on")); });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".user-search-wrap")) closeUserSuggest();
+  });
+
+  $("#flowSearch").addEventListener("input", (e) => { state.sideQuery = e.target.value; renderSidebar(); });
+  $("#sideTabs").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-f]");
+    if (!b) return;
+    state.sideFilter = b.dataset.f;
+    $$("#sideTabs button").forEach(x => x.classList.toggle("on", x === b));
+    renderSidebar();
+  });
+  $("#flowList").addEventListener("click", (e) => {
+    const item = e.target.closest(".flow-item");
+    if (item) selectFlow(item.dataset.key);
+  });
+  $("#btnRefresh").addEventListener("click", async () => {
+    try { await Promise.all([loadFlows(true), loadOptions()]); toast("已刷新本地快照", "ok"); }
+    catch (e) { toast("刷新失败：" + e.message, "err"); }
+  });
+  $("#btnPush").addEventListener("click", openPushModal);
+  $("#btnDoPush").addEventListener("click", doPush);
+  $("#btnAudit").addEventListener("click", openAudit);
+  $("#btnDoApply").addEventListener("click", doApply);
+
+  try {
+    await Promise.all([loadFlows(false), loadOptions()]);
+  } catch (e) {
+    $("#main").innerHTML = `<div class="empty-state">加载失败：${esc(e.message)}</div>`;
+    return;
+  }
+  if (!state.flows.length) {
+    $("#main").innerHTML = `<div class="empty-state">本地快照为空。请先在工具目录运行 <span class="kbd">python sync_flows.py pull</span> 拉取生产流程定义。</div>`;
+    return;
+  }
+  const m = location.hash.match(/flow=([^&]+)/);
+  const fromHash = m ? decodeURIComponent(m[1]) : null;
+  const first = (fromHash && state.flows.find(f => f.key === fromHash))
+    || state.flows.find(f => f.valid && f.key === "AHdrqIHhJfLzyKFkuzoCu")
+    || state.flows.find(f => f.valid)
+    || state.flows[0];
+  if (first) selectFlow(first.key);
+}
+
+init();
+</script>
+</body>
+</html>
